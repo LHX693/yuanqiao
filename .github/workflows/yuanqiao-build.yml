@@ -1,10 +1,19 @@
 # 遠橋：手動觸發的打包工作流。
-# 只打 Windows x64、Linux x86_64、macOS（Apple Silicon + Intel），
+# 只打 Windows x64、Linux x86_64、macOS（Apple 芯片），可用 platforms 輸入只打其中部分平臺；
 # 產物以 Actions artifacts 形式上傳（保留 7 天以上視倉庫設置），不發 GitHub Release，不簽名。
 name: 遠橋 Build
 
 on:
   workflow_dispatch:
+    inputs:
+      platforms:
+        description: "要打的平臺（逗號分隔）：all / windows / linux / macos"
+        type: string
+        default: "all"
+      mac-runner:
+        description: "macOS arm64 runner 標籤"
+        type: string
+        default: "macos-26"
 
 permissions:
   contents: write # 被調用的上游任務聲明了 contents: write；yq-build 模式下不會發 Release
@@ -18,3 +27,5 @@ jobs:
       upload-tag: "yuanqiao"
       publish-update-metadata: false
       yq-build: true
+      platforms: ${{ inputs.platforms }}
+      mac-runner: ${{ inputs.mac-runner }}

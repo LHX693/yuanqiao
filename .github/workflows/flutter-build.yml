@@ -16,6 +16,14 @@ on:
       yq-build:
         type: boolean
         default: false
+      # 遠橋：要打的平臺，逗號分隔：all / windows / linux / macos（例如 "macos" 或 "windows,linux"）
+      platforms:
+        type: string
+        default: "all"
+      # 遠橋：macOS arm64 runner 標籤（排不上隊時可改 macos-15 / macos-14 / macos-latest）
+      mac-runner:
+        type: string
+        default: "macos-26"
 
 # NOTE: F-Droid builder script 'flutter/build_fdroid.sh' reads environment
 # variables from this workflow!
@@ -167,6 +175,7 @@ jobs:
       use-cache: ${{ !inputs.upload-artifact }}
 
   build-RustDeskTempTopMostWindow:
+    if: ${{ inputs.platforms == 'all' || contains(inputs.platforms, 'windows') }}
     needs: [validate-update-metadata-keys]
     uses: ./.github/workflows/third-party-RustDeskTempTopMostWindow.yml
     strategy:
@@ -190,6 +199,7 @@ jobs:
 
   build-for-windows-flutter:
     name: ${{ matrix.job.target }}
+    if: ${{ inputs.platforms == 'all' || contains(inputs.platforms, 'windows') }}
     needs: [build-RustDeskTempTopMostWindow, generate-bridge]
     runs-on: ${{ matrix.job.os }}
     strategy:
@@ -999,23 +1009,32 @@ jobs:
 
   build-for-macOS:
     name: ${{ matrix.job.target }}
+    if: ${{ inputs.platforms == 'all' || contains(inputs.platforms, 'macos') }}
     runs-on: ${{ matrix.job.os }}
     needs: [generate-bridge]
+    # 遠橋：防止某一步卡死後佔著 runner 幾個小時
+    timeout-minutes: 150
+    env:
+      HOMEBREW_NO_AUTO_UPDATE: "1"
+      HOMEBREW_NO_INSTALL_CLEANUP: "1"
+      HOMEBREW_NO_INSTALLED_DEPENDENTS_CHECK: "1"
+      HOMEBREW_NO_ANALYTICS: "1"
     strategy:
       fail-fast: false
       matrix:
         job:
-          - {
-              target: x86_64-apple-darwin,
-              os: macos-26-intel, #macos-latest or macos-14 use M1 now, https://docs.github.com/en/actions/using-github-hosted-runners/about-github-hosted-runners/about-github-hosted-runners#:~:text=14%20GB-,macos%2Dlatest%20or%20macos%2D14,-The%20macos%2Dlatestlabel
-              extra-build-args: "",
-              extra-cargo-features: "",
-              arch: x86_64,
-              vcpkg-triplet: x64-osx,
-            }
+          # 遠橋：只打 Apple 芯片；Intel（macos-26-intel）不打
+          # - {
+          #     target: x86_64-apple-darwin,
+          #     os: macos-26-intel, #macos-latest or macos-14 use M1 now, https://docs.github.com/en/actions/using-github-hosted-runners/about-github-hosted-runners/about-github-hosted-runners#:~:text=14%20GB-,macos%2Dlatest%20or%20macos%2D14,-The%20macos%2Dlatestlabel
+          #     extra-build-args: "",
+          #     extra-cargo-features: "",
+          #     arch: x86_64,
+          #     vcpkg-triplet: x64-osx,
+          #   }
           - {
               target: aarch64-apple-darwin,
-              os: macos-26,
+              os: "${{ inputs.mac-runner }}",
               # extra-build-args: "--disable-flutter-texture-render", # disable this for mac, because we see a lot of users reporting flickering both on arm and x64, and we can not confirm if texture rendering has better performance if htere is no vram, https://github.com/rustdesk/rustdesk/issues/6296
               extra-build-args: "--screencapturekit",
               extra-cargo-features: ",screencapturekit",
@@ -1073,6 +1092,7 @@ jobs:
           popd
 
       - name: Install build runtime
+        timeout-minutes: 25
         run: |
           brew install llvm create-dmg
           # pkg-config is handled in a separate step, because it may be already installed by `macos-latest`(14.7.1) runner
@@ -1126,6 +1146,7 @@ jobs:
       - name: Patch RustDesk sources for Flutter 3.44 (arm64)
         # The script uses GNU `sed -i`, which macOS's BSD sed rejects.
         if: ${{ matrix.job.arch == 'aarch64' }}
+        timeout-minutes: 15
         shell: bash
         run: |
           brew install gnu-sed
@@ -2047,6 +2068,7 @@ jobs:
             signed-apk/rustdesk-${{ env.VERSION }}-universal${{ env.suffix }}.apk
 
   build-rustdesk-linux:
+    if: ${{ inputs.platforms == 'all' || contains(inputs.platforms, 'linux') }}
     needs: [generate-bridge]
     name: build rustdesk linux ${{ matrix.job.target }}
     runs-on: ${{ matrix.job.on }}
