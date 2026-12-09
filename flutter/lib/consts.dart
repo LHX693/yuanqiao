@@ -6,6 +6,15 @@ import 'package:get/get.dart';
 
 export 'common/widgets/keyboard_shortcuts/shortcut_constants.dart';
 
+/// 遠橋：界面顯示的產品名（內部 app name 仍為 RustDesk，用於安裝路徑等）
+const String kDisplayAppName = '遠橋';
+
+/// 遠橋：上游更新檢查已在 Rust 端關閉，隱藏相關開關
+const bool kYuanQiaoDisableUpdate = true;
+
+/// 遠橋：源碼地址（AGPL-3.0）
+const String kYuanQiaoSourceUrl = 'https://github.com/LHX693/yuanqiao';
+
 const int kMaxVirtualDisplayCount = 4;
 const int kAllVirtualDisplay = -1;
 

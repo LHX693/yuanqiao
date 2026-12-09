@@ -248,17 +248,22 @@ class ColorThemeExtension extends ThemeExtension<ColorThemeExtension> {
 class MyTheme {
   MyTheme._();
 
-  static const Color grayBg = Color(0xFFEFEFF2);
-  static const Color accent = Color(0xFF0071FF);
-  static const Color accent50 = Color(0x770071FF);
-  static const Color accent80 = Color(0xAA0071FF);
+  static const Color grayBg = Color(0xFFF0EEE6); // 遠橋：Claude 暖灰
+  static const Color accent = Color(0xFFB5532F); // 遠橋：陶土主色
+  static const Color accent50 = Color(0x77B5532F);
+  static const Color accent80 = Color(0xAAB5532F);
   static const Color canvasColor = Color(0xFF212121);
   static const Color border = Color(0xFFCCCCCC);
-  static const Color idColor = Color(0xFF00B6F0);
+  static const Color idColor = Color(0xFFB5532F);
   static const Color darkGray = Color.fromARGB(255, 148, 148, 148);
   static const Color cmIdColor = Color(0xFF21790B);
-  static const Color dark = Colors.black87;
-  static const Color button = Color(0xFF2C8CFF);
+  static const Color dark = Color(0xFF141413); // 遠橋：深炭色文字
+  static const Color button = Color(0xFFB5532F);
+  /// 遠橋：主按鈕懸停色
+  static const Color buttonHover = Color(0xFF8F3F22);
+  static final MaterialStateProperty<Color?> buttonHoverOverlay =
+      MaterialStateProperty.resolveWith((states) =>
+          states.contains(MaterialState.hovered) ? buttonHover : null);
   static const Color hoverBorder = Color(0xFF999999);
 
   // ListTile
@@ -374,8 +379,8 @@ class MyTheme {
     useMaterial3: false,
     brightness: Brightness.light,
     hoverColor: Color.fromARGB(255, 224, 224, 224),
-    scaffoldBackgroundColor: Colors.white,
-    dialogBackgroundColor: Colors.white,
+    scaffoldBackgroundColor: Color(0xFFFAF9F5), // 遠橋：象牙白
+    dialogBackgroundColor: Color(0xFFFAF9F5),
     appBarTheme: AppBarTheme(
       shadowColor: Colors.transparent,
     ),
@@ -433,7 +438,7 @@ class MyTheme {
         shape: RoundedRectangleBorder(
           borderRadius: BorderRadius.circular(8.0),
         ),
-      ),
+      ).copyWith(overlayColor: buttonHoverOverlay),
     ),
     outlinedButtonTheme: OutlinedButtonThemeData(
       style: OutlinedButton.styleFrom(
@@ -452,7 +457,7 @@ class MyTheme {
         style:
             MenuStyle(backgroundColor: MaterialStatePropertyAll(Colors.white))),
     colorScheme: ColorScheme.light(
-        primary: Colors.blue, secondary: accent, background: grayBg),
+        primary: accent, secondary: accent, background: grayBg),
     popupMenuTheme: PopupMenuThemeData(
         color: Colors.white,
         shape: RoundedRectangleBorder(
@@ -472,8 +477,8 @@ class MyTheme {
     useMaterial3: false,
     brightness: Brightness.dark,
     hoverColor: Color.fromARGB(255, 45, 46, 53),
-    scaffoldBackgroundColor: Color(0xFF18191E),
-    dialogBackgroundColor: Color(0xFF18191E),
+    scaffoldBackgroundColor: Color(0xFF1F1E1D), // 遠橋：暗色背景
+    dialogBackgroundColor: Color(0xFF1F1E1D),
     appBarTheme: AppBarTheme(
       shadowColor: Colors.transparent,
     ),
@@ -539,7 +544,7 @@ class MyTheme {
         shape: RoundedRectangleBorder(
           borderRadius: BorderRadius.circular(8.0),
         ),
-      ),
+      ).copyWith(overlayColor: buttonHoverOverlay),
     ),
     outlinedButtonTheme: OutlinedButtonThemeData(
       style: OutlinedButton.styleFrom(
@@ -560,7 +565,7 @@ class MyTheme {
         style: MenuStyle(
             backgroundColor: MaterialStatePropertyAll(Color(0xFF121212)))),
     colorScheme: ColorScheme.dark(
-      primary: Colors.blue,
+      primary: accent,
       secondary: accent,
       background: Color(0xFF24252B),
     ),
@@ -1321,7 +1326,7 @@ Color? _msgboxColor(String type) {
   if (type.contains("error") || type == "re-input-password") {
     return Color(0xFFE04F5F);
   }
-  return Color(0xFF2C8CFF);
+  return MyTheme.button;
 }
 
 Widget msgboxIcon(String type) {
@@ -3061,7 +3066,7 @@ int versionCmp(String v1, String v2) {
 }
 
 String getWindowName({WindowType? overrideType}) {
-  final name = bind.mainGetAppNameSync();
+  final name = kDisplayAppName;
   switch (overrideType ?? kWindowType) {
     case WindowType.Main:
       return name;
@@ -3778,7 +3783,8 @@ Widget loadPowered(BuildContext context) {
     cursor: SystemMouseCursors.click,
     child: GestureDetector(
       onTap: () {
-        launchUrl(Uri.parse('https://rustdesk.com'));
+        // 遠橋：保留上游署名，鏈接指向上游源碼而非官網下載頁
+        launchUrl(Uri.parse('https://github.com/rustdesk/rustdesk'));
       },
       child: Opacity(
           opacity: 0.5,

@@ -271,6 +271,15 @@ pub fn translate_locale(name: String, locale: &str) -> String {
         if let Some(value) = placeholder_value.as_ref() {
             s = s.replace("{}", &value);
         }
+        // 遠橋：內部 APP_NAME 仍是 "RustDesk"（路徑、服務名依賴它），界面文字換成品牌顯示名。
+        // "powered_by_me" 保留 RustDesk 署名（AGPL 上游致謝）。
+        if crate::is_rustdesk()
+            && s.contains("RustDesk")
+            && !name.starts_with("upgrade_rustdesk_server_pro")
+            && name != "powered_by_me"
+        {
+            s = s.replace("RustDesk", crate::yuanqiao::DISPLAY_NAME);
+        }
         if !crate::is_rustdesk() {
             if s.contains("RustDesk")
                 && !name.starts_with("upgrade_rustdesk_server_pro")
