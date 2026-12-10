@@ -15,8 +15,8 @@ pub const SOURCE_URL: &str = "https://github.com/LHX693/yuanqiao";
 /// 界面上顯示的產品名。
 pub const DISPLAY_NAME: &str = "遠橋";
 
-/// 默認服務器。寫入 `DEFAULT_SETTINGS`（上游給定制客戶端用的默認層），
-/// 用戶仍可在「設置 → 網絡」裡改；自定義 custom.txt 仍可覆蓋。
+/// 鎖定的服務器。寫入 `OVERWRITE_SETTINGS`（優先級最高的一層）：
+/// 本機配置文件裡已有的舊服務器設置不會生效，用戶也改不了（`is_option_can_save` 會丟棄）。
 const DEFAULTS: &[(&str, &str)] = &[
     ("custom-rendezvous-server", "144.225.45.12"),
     ("relay-server", "144.225.45.12"),
@@ -25,19 +25,29 @@ const DEFAULTS: &[(&str, &str)] = &[
 ];
 
 pub fn apply_default_settings() {
-    let mut d = config::DEFAULT_SETTINGS.write().unwrap();
-    for (k, v) in DEFAULTS {
-        d.entry((*k).to_owned()).or_insert_with(|| (*v).to_owned());
+    {
+        let mut o = config::OVERWRITE_SETTINGS.write().unwrap();
+        for (k, v) in DEFAULTS {
+            o.insert((*k).to_owned(), (*v).to_owned());
+        }
     }
+    // 服務器已鎖定，隱藏「ID/中轉服務器」設置入口，免得用戶改了以為生效。
+    config::BUILTIN_SETTINGS
+        .write()
+        .unwrap()
+        .insert("hide-server-settings".to_owned(), "Y".to_owned());
 }
 
 #[cfg(test)]
 mod tests {
     #[test]
-    fn defaults_are_applied() {
+    fn servers_are_locked() {
+        use hbb_common::config::Config;
         super::apply_default_settings();
-        let d = hbb_common::config::DEFAULT_SETTINGS.read().unwrap();
-        assert_eq!(d.get("custom-rendezvous-server").map(String::as_str), Some("144.225.45.12"));
-        assert_eq!(d.get("key").map(String::as_str), Some("V7j7buvcpXPgEa9FvZI0GIes+1Gb98oRnUyNV9RouZo="));
+        assert_eq!(Config::get_option("custom-rendezvous-server"), "144.225.45.12");
+        assert_eq!(Config::get_option("key"), "V7j7buvcpXPgEa9FvZI0GIes+1Gb98oRnUyNV9RouZo=");
+        // 用戶設置不能覆蓋
+        Config::set_option("custom-rendezvous-server".to_owned(), "rs-ny.rustdesk.com".to_owned());
+        assert_eq!(Config::get_option("custom-rendezvous-server"), "144.225.45.12");
     }
 }

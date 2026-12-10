@@ -2520,7 +2520,7 @@ pub fn rustdesk_interval(i: Interval) -> ThrottledInterval {
 }
 
 pub fn load_custom_client() {
-    // 遠橋：先寫入默認服務器；之後若有 custom.txt 仍可覆蓋
+    // 遠橋：鎖定服務器（覆蓋本機舊配置，用戶不可改）
     crate::yuanqiao::apply_default_settings();
     #[cfg(debug_assertions)]
     if let Ok(data) = std::fs::read_to_string("./custom.txt") {
